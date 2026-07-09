@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { BsFillExclamationDiamondFill } from "react-icons/bs";
@@ -14,10 +14,21 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [showPassword, setShowPassword] = useState(false);
+    const [rememberMe, setRememberMe] = useState(false);
     const [dataForm, setDataForm] = useState({
         email: "",
         password: "",
     });
+
+    // Saat halaman dibuka: kalau ada email yang tersimpan (dari "Ingat Saya"
+    // di login sebelumnya), isi otomatis. Kalau tidak ada, field tetap kosong.
+    useEffect(() => {
+        const rememberedEmail = localStorage.getItem('remembered_email');
+        if (rememberedEmail) {
+            setDataForm((prev) => ({ ...prev, email: rememberedEmail }));
+            setRememberMe(true);
+        }
+    }, []);
 
     const handleChange = (evt) => {
         const { name, value } = evt.target;
@@ -42,6 +53,22 @@ export default function Login() {
             localStorage.setItem('token', response.data.token || '');
             localStorage.setItem('role', role);
 
+            // Simpan data user supaya bisa dibaca lagi di halaman Profile
+            localStorage.setItem('user', JSON.stringify({
+                nama: response.data.name,
+                username: response.data.username,
+                email: response.data.email,
+                role: response.data.role,
+            }));
+
+            // "Ingat Saya": kalau dicentang, simpan email untuk auto-isi di login berikutnya.
+            // Kalau tidak dicentang, hapus email yang mungkin tersimpan dari sesi sebelumnya.
+            if (rememberMe) {
+                localStorage.setItem('remembered_email', dataForm.email);
+            } else {
+                localStorage.removeItem('remembered_email');
+            }
+
             if (role.toLowerCase() === 'admin') {
                 navigate('/admin/dashboard');
             } else {
@@ -54,8 +81,19 @@ export default function Login() {
         }
     };
 
+    // Kelas input dipisah jadi satu variabel: rapi, konsisten, dan sudah
+    // termasuk override tampilan autofill Chrome/Edge (biar gak abu-abu/kebiruan).
+    const inputClass = `
+        w-full border border-slate-200 rounded-xl px-4 py-3.5 text-[14px] text-slate-800
+        font-poppins bg-white
+        focus:outline-none focus:border-[#2a4530] focus:ring-1 focus:ring-[#2a4530]
+        transition-colors placeholder:text-slate-400
+        [&:-webkit-autofill]:[-webkit-text-fill-color:#1e293b]
+        [&:-webkit-autofill]:[box-shadow:0_0_0_1000px_white_inset]
+    `;
+
     return (
-        <div className="w-screen h-screen flex flex-col justify-center items-center relative p-5 font-sans antialiased overflow-hidden m-0">
+        <div className="w-screen h-screen flex flex-col justify-center items-center relative p-5 font-poppins antialiased overflow-hidden m-0">
             {/* 1. Latar Belakang Dasar Putih */}
             <div className="absolute inset-0 bg-white z-0"></div>
 
@@ -91,18 +129,18 @@ export default function Login() {
                             alt="Logo Berkah Palma"
                             className="w-12 h-12 object-contain"
                         />
-                        <span className="font-bold text-[#2a4530] tracking-wide text-[15px]">BERKAH PALMA</span>
+                        <span className="font-poppins-extrabold text-[#2a4530] tracking-wide text-[15px]">BERKAH PALMA</span>
                     </div>
-                    <p className="text-slate-800 font-medium text-[14px]">Selamat Datang di Panel Admin</p>
-                    <h1 className="text-[18px] font-black text-slate-900 mt-0.5">Berkah Palma Nursery</h1>
+                    <p className="text-slate-700 font-poppins text-[14px]">Selamat Datang Kembali</p>
+                    <h1 className="text-[19px] font-poppins-extrabold text-slate-900 mt-0.5 tracking-tight">Berkah Palma Nursery</h1>
                 </div>
 
                 {/* Card Form Login */}
                 <div className="bg-white w-full rounded-[1.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-7 md:p-8">
-                    <h2 className="text-[22px] font-bold text-center text-slate-800 mb-6">Masuk Admin</h2>
+                    <h2 className="text-[20px] font-poppins-extrabold text-center text-slate-800 mb-6">Silahkan Masuk</h2>
 
                     {error && (
-                        <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-xl text-sm text-red-700">
+                        <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-xl text-sm text-red-700 font-poppins">
                             <div className="flex items-start gap-3">
                                 <BsFillExclamationDiamondFill className="text-red-500 text-xl mt-0.5" />
                                 <span>{error}</span>
@@ -118,8 +156,8 @@ export default function Login() {
                                 value={dataForm.email}
                                 onChange={handleChange}
                                 placeholder="Email atau username"
-                                /* Ditambahkan 'text-black' agar tulisan input berwarna hitam */
-                                className="w-full border border-slate-200 rounded-xl px-4 py-3 text-[14px] text-black focus:outline-none focus:border-[#2a4530] focus:ring-1 focus:ring-[#2a4530] transition-colors placeholder:text-slate-400"
+                                className={inputClass}
+                                autoComplete="off"
                                 required
                             />
                         </div>
@@ -131,8 +169,8 @@ export default function Login() {
                                 value={dataForm.password}
                                 onChange={handleChange}
                                 placeholder="Kata Sandi"
-                                /* Ditambahkan 'text-black' agar tulisan input berwarna hitam */
-                                className="w-full border border-slate-200 rounded-xl pl-4 pr-12 py-3 text-[14px] text-black focus:outline-none focus:border-[#2a4530] focus:ring-1 focus:ring-[#2a4530] transition-colors placeholder:text-slate-400"
+                                className={`${inputClass} pr-12`}
+                                autoComplete="new-password"
                                 required
                             />
                             <button
@@ -153,22 +191,25 @@ export default function Login() {
                             </button>
                         </div>
 
-                        <div className="flex items-center justify-between text-[11px] md:text-[12px] pt-1">
+                        <div className="flex items-center justify-between text-[11px] md:text-[12px] pt-1 font-poppins">
                             <label className="flex items-center gap-2 cursor-pointer text-slate-500 hover:text-slate-700 transition-colors">
                                 <input
                                     type="checkbox"
-                                    className="w-3.5 h-3.5 rounded border-slate-300 text-[#2a4530] focus:ring-[#2a4530] cursor-pointer"
+                                    checked={rememberMe}
+                                    onChange={(e) => setRememberMe(e.target.checked)}
+                                    style={{ colorScheme: 'light' }}
+                                    className="w-3.5 h-3.5 rounded border-slate-300 bg-white accent-[#2a4530] focus:ring-[#2a4530] cursor-pointer"
                                 />
                                 Ingat Saya
                             </label>
-                            <Link to="#" className="text-slate-500 hover:text-[#2a4530] transition-colors">Lupa Kata Sandi?</Link>
+                            <Link to="/auth/forgot" className="text-slate-500 hover:text-[#2a4530] transition-colors">Lupa Kata Sandi?</Link>
                         </div>
 
                         <div className="pt-3">
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full bg-[#2a4530] hover:bg-[#1e3223] text-white font-bold py-3 text-[14px] rounded-full transition-all active:scale-[0.98] shadow-lg shadow-black/10 flex items-center justify-center gap-2"
+                                className="w-full bg-[#2a4530] hover:bg-[#1e3223] text-white font-poppins-extrabold py-3.5 text-[14px] rounded-full transition-all active:scale-[0.98] shadow-lg shadow-black/10 flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
                             >
                                 {loading ? (
                                     <>
@@ -181,10 +222,6 @@ export default function Login() {
                             </button>
                         </div>
                     </form>
-
-                    <p className="text-center text-[12px] text-slate-500 mt-6">
-                        Belum punya akun? <a href="#" className="font-bold text-slate-800 hover:text-[#2a4530] transition-colors">Daftar</a>
-                    </p>
 
                 </div>
             </div>

@@ -15,7 +15,9 @@ return new class extends Migration
             $table->id('id_varietas'); // Primary Key (Auto Increment)
             $table->string('nama_varietas');
             $table->integer('umur_bulan');
-            $table->text('deskripsi')->nullable(); // Pakai text karena deskripsi biasanya panjang
+            $table->text('deskripsi')->nullable();
+            $table->integer('harga')->nullable();
+            $table->string('foto')->nullable();
             $table->timestamps();
         });
     }

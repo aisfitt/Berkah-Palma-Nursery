@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BiArrowBack } from 'react-icons/bi';
 import { FiMail, FiUser, FiBriefcase, FiLogOut } from 'react-icons/fi';
 import logoBerkah from '../assets/logo_berkah.png'; 
-import Bg from '../../../public/img/foto_bibit_sawit_1.png'; // Menggunakan asset gambar sawit yang sama agar konsisten
+import bgHero from '../assets/foto_bibit_sawit.png'; // Menggunakan asset gambar sawit yang sama agar konsisten
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -11,6 +11,7 @@ export default function Profile() {
   // Murni Tanpa Context: Mengambil data user langsung dari localStorage
   const storedUser = localStorage.getItem('user');
   const user = storedUser ? JSON.parse(storedUser) : null;
+  const storedRole = localStorage.getItem('role') || (user && user.role) || '';
 
   const handleLogout = () => {
     // Bersihkan semua session login dari localStorage
@@ -19,7 +20,7 @@ export default function Profile() {
     localStorage.removeItem('token');
     
     // Redirect balik ke halaman login
-    navigate('/login');
+    navigate('/auth/login');
   };
 
   const handleBack = () => {
@@ -33,7 +34,7 @@ export default function Profile() {
         <div className="text-center p-8 bg-white rounded-3xl shadow-xl max-w-sm border border-gray-100">
           <p className="text-gray-500 font-medium mb-5">Pengguna tidak ditemukan. Silakan login kembali.</p>
           <button 
-            onClick={() => navigate('/login')}
+            onClick={() => navigate('/auth/login')}
             className="w-full bg-[#2DAB80] hover:bg-[#238c68] text-white font-bold py-3 rounded-xl transition-all shadow-md active:scale-95"
           >
             Ke Halaman Login
@@ -43,12 +44,12 @@ export default function Profile() {
     );
   }
 
-  const roleLabel = user.role === 'admin' ? 'Admin' : 'Karyawan';
+  const roleLabel = storedRole.toLowerCase() === 'admin' ? 'Admin' : 'Karyawan'
 
   return (
     <div 
       className="min-h-screen pb-12 font-sans selection:bg-[#2DAB80] selection:text-white relative bg-fixed bg-cover bg-center"
-      style={{ backgroundImage: `url(${Bg})` }}
+      style={{ backgroundImage: `url(${bgHero})` }}
     >
       {/* 🎯 OVERLAY UTAMA: Menggunakan warna hijau #294D29 transparan di seluruh latar belakang */}
       <div className="absolute inset-0 bg-[#294D29]/80 md:bg-[#294D29]/75 pointer-events-none z-0 backdrop-blur-sm" />
@@ -59,7 +60,7 @@ export default function Profile() {
         <div className="mb-6 flex items-center gap-4">
           <button
             onClick={handleBack}
-            className="w-10 h-10 bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center rounded-xl transition-all text-white text-xl active:scale-90"
+            className="w-10 h-10 bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center rounded-xl transition-all text-white text-xl active:scale-90 cursor-pointer"
             aria-label="Kembali"
           >
             <BiArrowBack />
@@ -150,7 +151,7 @@ export default function Profile() {
             {/* Logout Button (Gaya Tombol Merah Kritis Modern) */}
             <button
               onClick={handleLogout}
-              className="w-full bg-red-50 hover:bg-red-500 text-red-500 hover:text-white font-black text-xs uppercase tracking-wider py-4 px-4 rounded-xl flex items-center justify-center gap-2 border border-red-100 shadow-sm transition-all active:scale-[0.98]"
+              className="w-full bg-red-50 hover:bg-red-500 text-red-500 hover:text-white font-black text-xs uppercase tracking-wider py-4 px-4 rounded-xl flex items-center justify-center gap-2 border border-red-100 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
             >
               <FiLogOut className="text-sm" />
               Keluar dari Sistem

@@ -13,12 +13,13 @@ public function up(): void
     {
         Schema::create('tb_staf', function (Blueprint $table) {
             $table->id('id_staf'); // Primary Key (Auto Increment)
-            $table->string('nama_staf');
-            $table->string('username')->unique();
-            $table->string('email')->unique();
-            $table->string('password');
-            $table->string('role');
-            $table->timestamps(); 
+            $table->string('nama_staf', 100);
+            $table->string('username', 50)->unique(); // unique tetap dipertahankan, wajib buat login
+            $table->string('email')->unique(); // tambahan di luar dokumen, dipakai buat login alternatif & notifikasi
+            $table->string('password'); // lihat catatan panjang kolom di bawah
+            $table->enum('role', ['Admin', 'Karyawan']);
+            $table->boolean('status')->default(true); // tambahan di luar dokumen, buat nonaktifkan akun tanpa hapus
+            $table->timestamps();
         });
     }
 

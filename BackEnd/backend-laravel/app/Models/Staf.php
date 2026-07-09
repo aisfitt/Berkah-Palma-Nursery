@@ -14,14 +14,10 @@ class Staf extends Model
 
     // Menentukan kolom mana saja yang boleh diisi massal
     protected $fillable = [
-        'name',
         'nama_staf',
         'username',
         'email',
         'password',
-        'initials',
-        'color',
-        'role',
-        'status'
+        'role'
     ];
 }

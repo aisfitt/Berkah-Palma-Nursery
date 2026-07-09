@@ -11,11 +11,13 @@ class VarietasBibit extends Model
 
     protected $table = 'tb_varietas_bibit';
     protected $primaryKey = 'id_varietas';
-    
+
     protected $fillable = [
         'nama_varietas',
         'umur_bulan',
-        'deskripsi'
+        'deskripsi',
+        'harga',
+        'foto'
     ];
 
     // Relasi ke Stok Bibit (Satu varietas punya satu baris catatan stok)

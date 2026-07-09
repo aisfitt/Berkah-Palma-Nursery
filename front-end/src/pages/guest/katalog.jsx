@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   AiOutlineSearch,
-  AiOutlineStar,
   AiOutlineMenu,
   AiOutlineClose,
   AiOutlineCheckCircle,
@@ -16,6 +16,7 @@ import {
   BsTiktok,
   BsGeoAlt,
 } from "react-icons/bs";
+import { FiStar } from "react-icons/fi";
 
 // Import aset lokal (Sesuaikan path dengan struktur folder Anda)
 import Logo from "../../../public/img/Logo.png";
@@ -24,103 +25,18 @@ import S1 from "../../../public/img/S1.jpeg";
 import S2 from "../../../public/img/S2.jpeg";
 import S3 from "../../../public/img/S3.jpeg";
 import S4 from "../../../public/img/S4.jpeg";
-
-// --- DATA DUMMY (Bisa diganti dengan API/Database nantinya) ---
-const DATAKATALOG = [
-  {
-    id: 1,
-    nama: "Tenera (DxP) PPKS",
-    umur: "6 Bulan",
-    deskripsi:
-      "Varietas unggul produksi tinggi, adaptasi luas di berbagai jenis lahan, dan pertumbuhan meninggi lambat.",
-    stok: 5190,
-    harga: "Rp 45.000",
-    rating: "4.9",
-    badge: "Terlaris",
-    gambar: [S1, S2, S3, S4],
-  },
-  {
-    id: 2,
-    nama: "Tenera (DxP) Sriwijaya",
-    umur: "4 Bulan",
-    deskripsi:
-      "Dikenal dengan rerata rendemen minyak yang tinggi dan peka terhadap manajemen pemupukan optimal.",
-    stok: 3465,
-    harga: "Rp 38.000",
-    rating: "4.8",
-    badge: "Unggulan",
-    gambar: [S2, S3, S4, S1],
-  },
-  {
-    id: 3,
-    nama: "Tenera (DxP) Lonsum",
-    umur: "3 Bulan",
-    deskripsi:
-      "Kualitas genetika premium, sangat direkomendasikan untuk peremajaan lahan sawit rakyat.",
-    stok: 150,
-    harga: "Rp 32.000",
-    rating: "4.9",
-    badge: "Stok Terbatas",
-    gambar: [S3, S4, S1, S2],
-  },
-];
-
-const ARTIKEL = [
-  {
-    id: 1,
-    judul: "Cara Memilih Bibit Sawit Berkualitas",
-    kategori: "Kualitas",
-    tanggal: "12 Okt 2023",
-    img: S1,
-  },
-  {
-    id: 2,
-    judul: "Perawatan Kecambah Sawit di Pre-Nursery",
-    kategori: "Kecambah",
-    tanggal: "05 Nov 2023",
-    img: S2,
-  },
-  {
-    id: 3,
-    judul: "Pentingnya Sertifikasi pada Benih Sawit",
-    kategori: "Bibit",
-    tanggal: "20 Des 2023",
-    img: S3,
-  },
-];
-
-const FAQ = [
-  {
-    t: "Apakah bibit yang dijual bersertifikat resmi?",
-    j: "Ya, seluruh bibit kami memiliki sertifikat resmi dari balai benih dan lembaga terkait.",
-  },
-  {
-    t: "Bagaimana sistem pengiriman bibitnya?",
-    j: "Kami melayani pengiriman menggunakan armada truk khusus yang aman hingga ke lokasi lahan Anda (S&K Berlaku).",
-  },
-  {
-    t: "Apakah ada garansi jika bibit mati di jalan?",
-    j: "Kami memberikan garansi pergantian bibit jika terjadi kerusakan fatal selama proses pengiriman oleh tim kami.",
-  },
-];
-
-const TESTIMONI = [
-  {
-    nama: "Bpk. Sudirman",
-    lokasi: "Siak",
-    komentar:
-      "Bibit PPKS dari Berkah Palma pertumbuhannya sangat seragam dan bonggolnya besar.",
-  },
-  {
-    nama: "Ibu Rahmawati",
-    lokasi: "Pelalawan",
-    komentar:
-      "Pelayanan sangat ramah, dikasih panduan pemupukan juga setelah beli.",
-  },
-];
+import api from "../../api/axios";
 
 // --- MAIN COMPONENT ---
 export default function CompanyProfile() {
+  const navigate = useNavigate();
+
+  // Data dari backend (tidak ada data dummy)
+  const [produkList, setProdukList] = useState([]);
+  const [artikelList, setArtikelList] = useState([]);
+  const [testimoniList, setTestimoniList] = useState([]);
+  const [faqList, setFaqList] = useState([]);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProduk, setSelectedProduk] = useState(null);
   const [showOrderModal, setShowOrderModal] = useState(false);
@@ -128,12 +44,69 @@ export default function CompanyProfile() {
   const [isOpenMenu, setIsOpenMenu] = useState(false);
   const [openFAQ, setOpenFAQ] = useState(null);
 
+  const [loadingProduk, setLoadingProduk] = useState(true);
+  const [errorProduk, setErrorProduk] = useState(null);
+
+  // Ambil daftar varietas/produk
+  useEffect(() => {
+    setLoadingProduk(true);
+    api.get("/varietas")
+      .then(({ data }) => {
+        setProdukList(Array.isArray(data) ? data : []);
+        setErrorProduk(null);
+      })
+      .catch((err) => {
+        console.error("Gagal ambil data varietas:", err);
+        setErrorProduk("Gagal memuat katalog produk. Silakan coba lagi nanti.");
+        setProdukList([]);
+      })
+      .finally(() => setLoadingProduk(false));
+  }, []);
+
+  // Ambil artikel edukasi
+  useEffect(() => {
+    api.get("/artikel")
+      .then(({ data }) => setArtikelList(Array.isArray(data) ? data : []))
+      .catch((err) => {
+        console.error("Gagal ambil data artikel:", err);
+        setArtikelList([]);
+      });
+  }, []);
+
+  // Ambil testimoni pelanggan
+  useEffect(() => {
+    api.get("/testimoni")
+      .then(({ data }) => setTestimoniList(Array.isArray(data) ? data : []))
+      .catch((err) => {
+        console.error("Gagal ambil data testimoni:", err);
+        setTestimoniList([]);
+      });
+  }, []);
+
+  // Rata-rata rating dari seluruh ulasan yang tampil (dihitung ulang tiap testimoniList berubah)
+  const rataRataRating =
+    testimoniList.length > 0
+      ? testimoniList.reduce((total, t) => total + (Number(t.rating) || 0), 0) /
+        testimoniList.length
+      : 0;
+
+  // Ambil FAQ — pakai endpoint publik, cuma yang statusnya aktif
+  useEffect(() => {
+    api.get("/faq-publik")
+      .then(({ data }) => setFaqList(Array.isArray(data) ? data : []))
+      .catch((err) => {
+        console.error("Gagal ambil data FAQ:", err);
+        setFaqList([]);
+      });
+  }, []);
+
   const menuItems = [
     { label: "Beranda", id: "hero" },
     { label: "Tentang Kami", id: "tentang-kami" },
     { label: "Katalog Produk", id: "produk" },
     { label: "Artikel", id: "artikel" },
     { label: "Kontak", id: "kontak" },
+    { label: "Cek Pesanan", route: "/pesanan" },
   ];
 
   const scrollToSection = (id) => {
@@ -142,6 +115,31 @@ export default function CompanyProfile() {
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
     }
+  };
+
+  // Item menu bisa scroll ke section (pakai id) atau pindah halaman (pakai route)
+  const handleMenuClick = (item) => {
+    setIsOpenMenu(false);
+    if (item.route) {
+      navigate(item.route);
+    } else {
+      scrollToSection(item.id);
+    }
+  };
+
+  const produkTersaring = produkList.filter((item) => {
+    const nama = item?.nama ?? "";
+    const umur = item?.umur ?? "";
+    return (
+      nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      umur.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  });
+
+  const openOrderModal = (produk) => {
+    setSelectedProduk(produk);
+    setJumlahPesan(50);
+    setShowOrderModal(true);
   };
 
   return (
@@ -164,12 +162,16 @@ export default function CompanyProfile() {
           </div>
 
           {/* Desktop Menu */}
-          <ul className="hidden md:flex items-center gap-8 font-medium text-sm text-gray-200">
+          <ul className="hidden md:flex items-center gap-8 font-medium text-sm text-gray-200 ">
             {menuItems.map((item, index) => (
               <li
                 key={index}
-                onClick={() => scrollToSection(item.id)}
-                className="hover:text-[#C5A830] cursor-pointer transition-colors"
+                onClick={() => handleMenuClick(item)}
+                className={`cursor-pointer transition-colors ${
+                  item.route
+                    ? "text-[#C5A830] font-bold hover:text-[#e0bd4a]"
+                    : "hover:text-[#C5A830]"
+                }`}
               >
                 {item.label}
               </li>
@@ -179,7 +181,7 @@ export default function CompanyProfile() {
           {/* Mobile Toggle */}
           <button
             onClick={() => setIsOpenMenu(!isOpenMenu)}
-            className="md:hidden text-2xl text-white focus:outline-none"
+            className="md:hidden text-2xl text-white focus:outline-none cursor-pointer"
           >
             {isOpenMenu ? <AiOutlineClose /> : <AiOutlineMenu />}
           </button>
@@ -192,8 +194,10 @@ export default function CompanyProfile() {
               {menuItems.map((item, index) => (
                 <li
                   key={index}
-                  onClick={() => scrollToSection(item.id)}
-                  className="py-3 px-4 hover:bg-white/10 rounded-lg cursor-pointer"
+                  onClick={() => handleMenuClick(item)}
+                  className={`py-3 px-4 rounded-lg cursor-pointer ${
+                    item.route ? "text-[#C5A830]" : "hover:bg-white/10"
+                  }`}
                 >
                   {item.label}
                 </li>
@@ -209,12 +213,16 @@ export default function CompanyProfile() {
         className="relative pt-24 pb-16 md:pt-32 md:pb-24 px-4 sm:px-8 bg-cover bg-center"
         style={{ backgroundImage: `url(${Bg})` }}
       >
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-[#294D29]/70 to-gray-50 
-          pointer-events-none z-0" />
+        <div
+          className="absolute inset-0 bg-gradient-to-b from-black/60 via-[#294D29]/70 to-gray-50
+          pointer-events-none z-0"
+        />
         <div className="relative z-10 max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-10">
           <div className="flex-1 text-center lg:text-left space-y-6">
-            <span className="inline-block py-1 px-3 rounded-full bg-[#C5A830]/20 text-[#C5A830] font-bold 
-            text-xs border border-[#C5A830]/50 backdrop-blur-sm">
+            <span
+              className="inline-block py-1 px-3 rounded-full bg-[#C5A830]/20 text-[#C5A830] font-bold
+            text-xs border border-[#C5A830]/50 backdrop-blur-sm"
+            >
               Distributor Bibit Sawit Unggul Terpercaya
             </span>
             <h1 className="text-3xl md:text-5xl lg:text-6xl font-extrabold text-white leading-tight">
@@ -228,15 +236,15 @@ export default function CompanyProfile() {
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
               <button
                 onClick={() => scrollToSection("produk")}
-                className="w-full sm:w-auto bg-[#C5A830] hover:bg-[#A88E25] text-white font-bold px-8 py-3 
-                rounded-full transition-all shadow-lg"
+                className="w-full sm:w-auto bg-[#C5A830] hover:bg-[#A88E25] text-white font-bold px-8 py-3
+                rounded-full transition-all shadow-lg cursor-pointer"
               >
-                Lihat Katalog Bibit
+                Pesan Di Sini
               </button>
               <button
                 onClick={() => scrollToSection("tentang-kami")}
-                className="w-full sm:w-auto bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 
-                text-white font-bold px-8 py-3 rounded-full transition-all"
+                className="w-full sm:w-auto bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30
+                text-white font-bold px-8 py-3 rounded-full transition-all cursor-pointer"
               >
                 Pelajari Lebih Lanjut
               </button>
@@ -280,22 +288,6 @@ export default function CompanyProfile() {
           </div>
         </div>
       </section>
-
-      {/* MITRA KAMI (Part of Beranda) */}
-      {/* <section className="bg-white py-8 border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 text-center">
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">
-            Mitra & Sumber Benih Kami
-          </p>
-          <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-60 grayscale hover:grayscale-0 transition-all">
-            {/* Ganti text ini dengan tag <img /> logo mitra Anda jika sudah ada */}
-            {/* <h2 className="font-black text-xl text-gray-800">PPKS</h2>
-            <h2 className="font-black text-xl text-gray-800">LONSUM</h2>
-            <h2 className="font-black text-xl text-gray-800">SRIWIJAYA</h2>
-            <h2 className="font-black text-xl text-gray-800">SOCFINDO</h2>
-          </div>
-        </div>
-      </section> */} 
 
       {/* ================= 2. TENTANG KAMI ================= */}
       <section id="tentang-kami" className="py-16 md:py-24 bg-gray-50">
@@ -381,94 +373,129 @@ export default function CompanyProfile() {
                 placeholder="Cari bibit (ex: PPKS, 6 Bulan)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-full text-sm 
+                className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-full text-sm
                 focus:outline-none focus:ring-2 focus:ring-[#2DAB80]/50"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {DATAKATALOG.filter(
-              (item) =>
-                item.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                item.umur.toLowerCase().includes(searchTerm.toLowerCase()),
-            ).map((produk) => (
-              <div
-                key={produk.id}
-                className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden 
-                hover:shadow-xl transition-all duration-300 group"
-              >
-                <div className="h-56 relative overflow-hidden bg-gray-100">
-                  <img
-                    src={produk.gambar[0]}
-                    alt={produk.nama}
-                    className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
-                  />
-                  <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-3 py-1 
-                  rounded-full text-xs font-bold text-[#294D29]">
-                    {produk.umur}
+          {loadingProduk && (
+            <p className="text-center text-sm text-gray-400 py-10">
+              Memuat katalog produk...
+            </p>
+          )}
+
+          {!loadingProduk && errorProduk && (
+            <p className="text-center text-sm text-red-500 py-10">
+              {errorProduk}
+            </p>
+          )}
+
+          {!loadingProduk && !errorProduk && produkTersaring.length === 0 && (
+            <p className="text-center text-sm text-gray-400 py-10">
+              Tidak ada produk yang cocok dengan pencarian Anda.
+            </p>
+          )}
+
+          {!loadingProduk && !errorProduk && produkTersaring.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {produkTersaring.map((produk) => (
+                <div
+                  key={produk.id}
+                  className={`bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden
+                  transition-all duration-300 group ${
+                    produk.stok <= 0
+                      ? "opacity-60 grayscale"
+                      : "hover:shadow-xl"
+                  }`}
+                >
+                  <div className="h-56 relative overflow-hidden bg-gray-100">
+                    {produk.gambar?.[0] && (
+                      <img
+                        src={produk.gambar[0]}
+                        alt={produk.nama}
+                        className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
+                      />
+                    )}
+                    {produk.umur && (
+                      <div
+                        className="absolute top-3 left-3 bg-white/90 backdrop-blur px-3 py-1
+                      rounded-full text-xs font-bold text-[#294D29]"
+                      >
+                        {produk.umur}
+                      </div>
+                    )}
+                    {produk.badge && (
+                      <div
+                        className={`absolute top-3 right-3 px-3 py-1 rounded-full text-[10px] font-bold
+                          uppercase tracking-wider text-white ${
+                            produk.badge === "Habis"
+                              ? "bg-gray-500"
+                              : produk.badge === "Terlaris"
+                                ? "bg-[#C5A830]"
+                                : produk.badge === "Stok Terbatas"
+                                  ? "bg-red-500"
+                                  : "bg-[#2DAB80]"
+                          }`}
+                      >
+                        {produk.badge}
+                      </div>
+                    )}
                   </div>
-                  <div
-                    className={`absolute top-3 right-3 px-3 py-1 rounded-full text-[10px] font-bold 
-                      uppercase tracking-wider text-white ${produk.badge === "Terlaris" ? "bg-[#C5A830]" : produk.badge === 
-                        "Stok Terbatas" ? "bg-red-500" : "bg-[#2DAB80]"}`}
-                  >
-                    {produk.badge}
-                  </div>
-                </div>
-                <div className="p-6 space-y-4">
-                  <div>
-                    <h3 className="font-bold text-lg text-gray-800 line-clamp-1">
-                      {produk.nama}
-                    </h3>
-                    <p className="text-xs text-gray-500 mt-1 line-clamp-2">
-                      {produk.deskripsi}
-                    </p>
-                  </div>
-                  <div className="flex justify-between items-center bg-gray-50 p-3 rounded-xl text-sm">
-                    <div className="text-center">
-                      <span className="block text-[10px] font-bold text-gray-400">
-                        STOK
-                      </span>
-                      <span className="font-bold text-gray-700">
-                        {produk.stok} Pkk
-                      </span>
-                    </div>
-                    <div className="w-px h-8 bg-gray-200"></div>
-                    <div className="text-center">
-                      <span className="block text-[10px] font-bold text-gray-400">
-                        RATING
-                      </span>
-                      <span className="font-bold text-gray-700 flex items-center gap-1 justify-center">
-                        <AiOutlineStar className="text-yellow-500" />{" "}
-                        {produk.rating}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-center pt-2">
+                  <div className="p-6 space-y-4">
                     <div>
-                      <span className="block text-xs text-gray-400">
-                        Harga per pokok
-                      </span>
-                      <span className="font-extrabold text-[#294D29] text-lg">
-                        {produk.harga}
-                      </span>
+                      <h3 className="font-bold text-lg text-gray-800 line-clamp-1">
+                        {produk.nama}
+                      </h3>
+                      <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+                        {produk.deskripsi}
+                      </p>
                     </div>
-                    <button
-                      onClick={() => {
-                        setSelectedProduk(produk);
-                        setShowOrderModal(true);
-                      }}
-                      className="bg-[#294D29] hover:bg-[#1f3a1f] text-white px-5 py-2.5 
-                      rounded-full text-xs font-bold transition-colors"
-                    >
-                      Pesan
-                    </button>
+                    <div className="flex justify-center items-center bg-gray-50 p-3 rounded-xl text-sm">
+                      <div className="text-center">
+                        <span className="block text-[10px] font-bold text-gray-400">
+                          STOK
+                        </span>
+                        <span
+                          className={`font-bold ${
+                            produk.stok <= 0 ? "text-red-500" : "text-gray-700"
+                          }`}
+                        >
+                          {produk.stok <= 0 ? "HABIS" : `${produk.stok} Pkk`}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center pt-2">
+                      <div>
+                        <span className="block text-xs text-gray-400">
+                          Harga per pokok
+                        </span>
+                        <span className="font-extrabold text-[#294D29] text-lg">
+                          {produk.harga > 0
+                            ? `Rp ${Number(produk.harga).toLocaleString("id-ID")}`
+                            : "Hubungi Kami"}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() =>
+                          produk.stok > 0 &&
+                          navigate("/form-pemesanan", { state: { produk } })
+                        }
+                        disabled={produk.stok <= 0}
+                        className={`px-5 py-2.5 rounded-full text-xs font-bold transition-colors ${
+                          produk.stok <= 0
+                            ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                            : "bg-[#294D29] hover:bg-[#1f3a1f] text-white cursor-pointer"
+                        }`}
+                      >
+                        {produk.stok <= 0 ? "Stok Habis" : "Pesan Sekarang"}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -495,8 +522,10 @@ export default function CompanyProfile() {
                   alt={`Galeri ${idx}`}
                   className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
                 />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity
-                 flex items-center justify-center">
+                <div
+                  className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity
+                 flex items-center justify-center"
+                >
                   <BsSearch className="text-white text-2xl" />
                 </div>
               </div>
@@ -517,39 +546,54 @@ export default function CompanyProfile() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {ARTIKEL.map((art) => (
-              <div
-                key={art.id}
-                className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-lg 
-                transition-all border border-gray-100"
-              >
-                <img
-                  src={art.img}
-                  alt={art.judul}
-                  className="h-48 w-full object-cover"
-                />
-                <div className="p-6">
-                  <div className="flex justify-between items-center mb-3">
-                    <span className="text-[10px] font-bold bg-blue-50 text-blue-600 px-2 
-                    py-1 rounded uppercase tracking-wider">
-                      {art.kategori}
-                    </span>
-                    <span className="text-xs text-gray-400">{art.tanggal}</span>
+          {artikelList.length === 0 ? (
+            <p className="text-center text-sm text-gray-400">
+              Belum ada artikel yang tersedia saat ini.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {artikelList.map((art) => (
+                <div
+                  key={art.id}
+                  className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-lg
+                  transition-all border border-gray-100"
+                >
+                  {art.img && (
+                    <img
+                      src={art.img}
+                      alt={art.judul}
+                      className="h-48 w-full object-cover"
+                    />
+                  )}
+                  <div className="p-6">
+                    <div className="flex justify-between items-center mb-3">
+                      <span
+                        className="text-[10px] font-bold bg-blue-50 text-blue-600 px-2
+                      py-1 rounded uppercase tracking-wider"
+                      >
+                        {art.kategori}
+                      </span>
+                      <span className="text-xs text-gray-400">{art.tanggal}</span>
+                    </div>
+                    <h3 className="font-bold text-lg text-gray-800 mb-2 leading-snug">
+                      {art.judul}
+                    </h3>
+                    {art.ringkasan && (
+                      <p className="text-xs text-gray-500 mb-3 line-clamp-2">
+                        {art.ringkasan}
+                      </p>
+                    )}
+                    <button
+                      onClick={() => navigate(`/artikel/${art.slug}`)}
+                      className="text-sm font-bold text-[#2DAB80] hover:underline cursor-pointer"
+                    >
+                      Baca selengkapnya &rarr;
+                    </button>
                   </div>
-                  <h3 className="font-bold text-lg text-gray-800 mb-2 leading-snug">
-                    {art.judul}
-                  </h3>
-                  <a
-                    href="#"
-                    className="text-sm font-bold text-[#2DAB80] hover:underline"
-                  >
-                    Baca selengkapnya &rarr;
-                  </a>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -558,38 +602,72 @@ export default function CompanyProfile() {
         <div className="max-w-7xl mx-auto px-4 md:px-8 grid lg:grid-cols-2 gap-16">
           {/* Testimoni */}
           <div>
-            <h4 className="text-[#C5A830] font-bold text-sm uppercase tracking-wider mb-6">
-              Ulasan Pelanggan
-            </h4>
-            <div className="space-y-6">
-              {TESTIMONI.map((testi, idx) => (
-                <div
-                  key={idx}
-                  className="bg-gray-50 p-6 rounded-2xl border border-gray-100 relative"
-                >
-                  <span className="absolute top-4 right-6 text-4xl text-gray-200 font-serif">
-                    "
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-6">
+              <h4 className="text-[#C5A830] font-bold text-sm uppercase tracking-wider">
+                Ulasan Pelanggan
+              </h4>
+              {testimoniList.length > 0 && (
+                <div className="flex items-center gap-1.5 bg-[#294D29]/5 px-3 py-1 rounded-full">
+                  <FiStar className="text-[#C5A830] fill-[#C5A830] text-sm" />
+                  <span className="text-sm font-bold text-gray-700">
+                    {rataRataRating.toFixed(1)}
                   </span>
-                  <p className="text-gray-600 text-sm italic mb-4 relative z-10">
-                    {testi.komentar}
-                  </p>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#294D29] rounded-full flex items-center 
-                    justify-center text-white font-bold text-sm">
-                      {testi.nama.charAt(5)} {/* Ambil inisial nama */}
+                  <span className="text-xs text-gray-400">
+                    ({testimoniList.length} ulasan)
+                  </span>
+                </div>
+              )}
+            </div>
+            {testimoniList.length === 0 ? (
+              <p className="text-sm text-gray-400">
+                Belum ada ulasan pelanggan.
+              </p>
+            ) : (
+              <div className="space-y-6">
+                {testimoniList.map((testi, idx) => (
+                  <div
+                    key={testi.id ?? idx}
+                    className="bg-gray-50 p-6 rounded-2xl border border-gray-100 relative"
+                  >
+                    <span className="absolute top-4 right-6 text-4xl text-gray-200 font-serif">
+                      "
+                    </span>
+                    {/* Bintang rating (1-5) sesuai input customer */}
+                    <div className="flex items-center gap-0.5 mb-2 relative z-10">
+                      {[1, 2, 3, 4, 5].map((bintang) => (
+                        <FiStar
+                          key={bintang}
+                          className={`text-sm ${
+                            bintang <= Math.round(testi.rating || 0)
+                              ? "text-[#C5A830] fill-[#C5A830]"
+                              : "text-gray-300"
+                          }`}
+                        />
+                      ))}
                     </div>
-                    <div>
-                      <h5 className="font-bold text-sm text-gray-800">
-                        {testi.nama}
-                      </h5>
-                      <span className="text-xs text-gray-500">
-                        {testi.lokasi}
-                      </span>
+                    <p className="text-gray-600 text-sm italic mb-4 relative z-10">
+                      {testi.komentar}
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-10 h-10 bg-[#294D29] rounded-full flex items-center
+                      justify-center text-white font-bold text-sm"
+                      >
+                        {testi.nama ? testi.nama.charAt(0).toUpperCase() : "?"}
+                      </div>
+                      <div>
+                        <h5 className="font-bold text-sm text-gray-800">
+                          {testi.nama}
+                        </h5>
+                        <span className="text-xs text-gray-500">
+                          {testi.lokasi}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* FAQ */}
@@ -597,31 +675,37 @@ export default function CompanyProfile() {
             <h4 className="text-[#C5A830] font-bold text-sm uppercase tracking-wider mb-6">
               Pertanyaan Umum (FAQ)
             </h4>
-            <div className="space-y-3">
-              {FAQ.map((faq, idx) => (
-                <div
-                  key={idx}
-                  className="border border-gray-200 rounded-2xl overflow-hidden"
-                >
-                  <button
-                    onClick={() => setOpenFAQ(openFAQ === idx ? null : idx)}
-                    className="w-full flex justify-between items-center p-5 bg-white hover:bg-gray-50 transition-colors text-left"
+            {faqList.length === 0 ? (
+              <p className="text-sm text-gray-400">
+                Belum ada pertanyaan yang tersedia.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {faqList.map((faq, idx) => (
+                  <div
+                    key={faq.id_faq ?? idx}
+                    className="border border-gray-200 rounded-2xl overflow-hidden"
                   >
-                    <span className="font-bold text-sm text-gray-800">
-                      {faq.t}
-                    </span>
-                    <AiOutlineDown
-                      className={`text-gray-500 transition-transform ${openFAQ === idx ? "rotate-180" : ""}`}
-                    />
-                  </button>
-                  {openFAQ === idx && (
-                    <div className="p-5 pt-0 bg-white text-sm text-gray-600 border-t border-gray-100">
-                      {faq.j}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                    <button
+                      onClick={() => setOpenFAQ(openFAQ === idx ? null : idx)}
+                      className="w-full flex justify-between items-center p-5 bg-white hover:bg-gray-50 transition-colors text-left"
+                    >
+                      <span className="font-bold text-sm text-gray-800">
+                        {faq.pertanyaan}
+                      </span>
+                      <AiOutlineDown
+                        className={`text-gray-500 transition-transform ${openFAQ === idx ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                    {openFAQ === idx && (
+                      <div className="p-5 pt-0 bg-white text-sm text-gray-600 border-t border-gray-100">
+                        {faq.jawaban}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -660,7 +744,7 @@ export default function CompanyProfile() {
                 <li>
                   <button
                     onClick={() => scrollToSection("hero")}
-                    className="hover:text-[#C5A830] transition-colors"
+                    className="hover:text-[#C5A830] transition-colors cursor-pointer"
                   >
                     Beranda
                   </button>
@@ -668,7 +752,7 @@ export default function CompanyProfile() {
                 <li>
                   <button
                     onClick={() => scrollToSection("tentang-kami")}
-                    className="hover:text-[#C5A830] transition-colors"
+                    className="hover:text-[#C5A830] transition-colors cursor-pointer"
                   >
                     Tentang Kami
                   </button>
@@ -676,7 +760,7 @@ export default function CompanyProfile() {
                 <li>
                   <button
                     onClick={() => scrollToSection("produk")}
-                    className="hover:text-[#C5A830] transition-colors"
+                    className="hover:text-[#C5A830] transition-colors cursor-pointer"
                   >
                     Katalog Produk
                   </button>
@@ -684,7 +768,7 @@ export default function CompanyProfile() {
                 <li>
                   <button
                     onClick={() => scrollToSection("artikel")}
-                    className="hover:text-[#C5A830] transition-colors"
+                    className="hover:text-[#C5A830] transition-colors cursor-pointer"
                   >
                     Artikel
                   </button>
@@ -700,7 +784,7 @@ export default function CompanyProfile() {
               <div className="flex items-start gap-3 text-sm">
                 <BsGeoAlt className="text-[#C5A830] text-lg shrink-0 mt-0.5" />
                 <p>
-                  Jl. Lintas Timur Sumatera, Kab. Siak, Riau, Indonesia 28671
+                  Jl. Kubang Raya, Pekanbaru, Riau, Indonesia 28293
                 </p>
               </div>
               <div className="flex items-center gap-3 text-sm">
@@ -716,21 +800,21 @@ export default function CompanyProfile() {
               </h4>
               <div className="flex gap-4">
                 <a
-                  href="#"
+                  href="https://wa.me/6282228347079"
                   className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center
                    hover:bg-[#2DAB80] hover:text-white transition-all"
                 >
                   <BsWhatsapp className="text-lg" />
                 </a>
                 <a
-                  href="#"
+                  href="https://www.instagram.com/berkahpalma_nursery/"
                   className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center
                    hover:bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-500 hover:text-white transition-all"
                 >
                   <BsInstagram className="text-lg" />
                 </a>
                 <a
-                  href="#"
+                  href="https://www.tiktok.com/@berkah.palma"
                   className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center
                    hover:bg-black hover:text-white transition-all"
                 >
@@ -746,82 +830,6 @@ export default function CompanyProfile() {
           </div>
         </div>
       </footer>
-
-      {/* ================= MODAL PEMESANAN (Tetap Dipertahankan & Dipercantik) ================= */}
-      {showOrderModal && selectedProduk && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5 z-[60]">
-          <div className="bg-white rounded-t-[32px] sm:rounded-3xl p-6 w-full sm:max-w-md space-y-5 shadow-2xl animate-slide-up sm:animate-fade-in">
-            <div className="flex justify-between items-start border-b border-gray-100 pb-4">
-              <div>
-                <span className="text-[10px] font-bold text-[#C5A830] bg-[#C5A830]/10 px-2 py-1 rounded uppercase">
-                  Form Pesanan
-                </span>
-                <h3 className="font-bold text-xl text-[#020202] mt-2">
-                  {selectedProduk.nama}
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Fase Umur: {selectedProduk.umur}
-                </p>
-              </div>
-              <button
-                onClick={() => setShowOrderModal(false)}
-                className="text-gray-400 hover:text-red-500 text-2xl"
-              >
-                <AiOutlineClose />
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-500 uppercase">
-                Jumlah Pokok (Min. 50)
-              </label>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setJumlahPesan((p) => Math.max(50, p - 10))}
-                  className="w-12 h-12 bg-gray-100 rounded-xl font-bold text-xl hover:bg-gray-200"
-                >
-                  -
-                </button>
-                <input
-                  type="number"
-                  value={jumlahPesan}
-                  onChange={(e) => setJumlahPesan(Number(e.target.value))}
-                  className="w-full bg-gray-50 h-12 rounded-xl border border-gray-200 text-center font-bold text-lg focus:outline-none focus:ring-2 focus:ring-[#2DAB80]"
-                />
-                <button
-                  onClick={() => setJumlahPesan((p) => p + 10)}
-                  className="w-12 h-12 bg-gray-100 rounded-xl font-bold text-xl hover:bg-gray-200"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-[#294D29]/5 p-4 rounded-2xl flex justify-between items-center border border-[#294D29]/10">
-              <span className="text-gray-600 font-medium text-sm">
-                Estimasi Investasi:
-              </span>
-              <span className="font-black text-[#294D29] text-xl">
-                Rp{" "}
-                {(
-                  jumlahPesan *
-                  parseInt(selectedProduk.harga.replace(/[^0-9]/g, ""))
-                ).toLocaleString("id-ID")}
-              </span>
-            </div>
-
-            <a
-              href={`https://wa.me/6281234567890?text=Halo%20Admin%20Berkah%20Palma,%20saya%20tertarik%20untuk%20memesan%20bibit:%0A%0AVarietas:%20*${selectedProduk.nama}*%0AUmur:%20*${selectedProduk.umur}*%0AJumlah:%20*${jumlahPesan}%20Pokok*%0A%0AMohon%20info%20ketersediaan%20dan%20ongkos%20kirimnya.%20Terima%20kasih.`}
-              target="_blank"
-              rel="noreferrer"
-              className="w-full bg-[#2DAB80] text-white text-sm font-bold py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-[#238c68] shadow-lg transition-all active:scale-95"
-            >
-              <BsWhatsapp className="text-lg" />
-              Lanjutkan ke WhatsApp
-            </a>
-          </div>
-        </div>
-      )}
 
       <a
         href="https://wa.me/6281234567890"

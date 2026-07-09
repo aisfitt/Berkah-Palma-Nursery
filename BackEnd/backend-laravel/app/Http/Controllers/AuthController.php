@@ -34,14 +34,16 @@ class AuthController extends Controller
             return response()->json(['message' => 'Email atau password tidak valid.'], 401);
         }
 
-        if (property_exists($staf, 'status') && $staf->status === false) {
+        if ((bool) $staf->status === false) {
             return response()->json(['message' => 'Akun Anda tidak aktif.'], 403);
         }
 
         return response()->json([
             'message' => 'Login berhasil.',
             'role' => $staf->role,
-            'name' => $staf->name,
+            'name' => $staf->nama_staf,
+            'username' => $staf->username,
+            'email' => $staf->email,
             'token' => bin2hex(random_bytes(16)),
         ], 200);
     }
