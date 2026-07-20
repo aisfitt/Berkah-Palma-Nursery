@@ -87,7 +87,6 @@ export default function InputBibit() {
       setLoading(true);
 
       // Pakai FormData karena ada kemungkinan kirim file gambar
-      // (JSON biasa tidak bisa membawa file).
       const formDataKirim = new FormData();
       formDataKirim.append("nama_varietas", formData.nama_varietas);
       formDataKirim.append("umur_bulan", parseInt(formData.umur_bulan));
@@ -188,9 +187,11 @@ export default function InputBibit() {
         {/* HEADER HIJAU ASIMETRIS */}
         <div className="bg-[#294D29] text-white px-6 pt-8 pb-20 rounded-bl-[60px] rounded-br-[60px] shadow-md relative z-10">
           <div className="flex items-center gap-3">
+          
+            {/* Tombol kembali ke halaman Manajemen Bibit */}
             <button
               onClick={() => navigate("/admin/bibit")}
-              className="text-2xl focus:outline-none"
+              className=" cursor-pointer text-2xl focus:outline-none"
               aria-label="Kembali"
             >
               <HiChevronLeft />

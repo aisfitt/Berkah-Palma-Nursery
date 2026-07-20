@@ -13,20 +13,6 @@ use Carbon\Carbon;
 
 class ManajemenBibitController extends Controller
 {
-    /**
-     * Cek role admin dari header X-User-Role yang dikirim frontend
-     * (lihat src/api/axios.js — interceptor menaruh role di sini,
-     * bukan lewat token/session Laravel biasa).
-     *
-     * ⚠️ CATATAN KEAMANAN: ini BUKAN otentikasi asli. Header ini gampang
-     * dipalsukan lewat Postman/DevTools karena backend cuma percaya apa
-     * kata frontend, tanpa verifikasi identitas nyata (tidak ada
-     * Sanctum token yang tervalidasi di server). Aman-aman saja untuk
-     * tugas kuliah/prototipe, tapi kalau nanti mau dipakai produksi
-     * sungguhan, ini wajib diganti pakai Laravel Sanctum + middleware
-     * auth:sanctum supaya identitas user benar-benar diverifikasi server,
-     * bukan sekadar "dipercaya" dari header yang bisa disetel manual.
-     */
     private function assertAdmin(Request $request): void
     {
         $role = strtolower($request->header('X-User-Role', ''));
@@ -35,10 +21,6 @@ class ManajemenBibitController extends Controller
         }
     }
 
-    /**
-     * Menampilkan daftar varietas beserta stoknya.
-     * Dipakai bersama: admin (menu Manajemen Bibit) & karyawan (dropdown form lapor afkir).
-     */
     public function index()
     {
         try {
@@ -57,9 +39,6 @@ class ManajemenBibitController extends Controller
         }
     }
 
-    /**
-     * [KARYAWAN] Menyimpan laporan afkir dan memotong stok otomatis.
-     */
     public function laporAfkir(Request $request)
     {
         $request->validate([
@@ -72,9 +51,6 @@ class ManajemenBibitController extends Controller
         DB::beginTransaction();
 
         try {
-            // lockForUpdate: kunci baris stok selama transaksi supaya dua laporan
-            // afkir untuk varietas yang sama yang masuk hampir bersamaan tidak
-            // saling menimpa dan bikin stok jadi minus.
             $stokSaatIni = DB::table('tb_stok_bibit')
                 ->where('id_varietas', $request->id_varietas)
                 ->lockForUpdate()
@@ -116,12 +92,6 @@ class ManajemenBibitController extends Controller
         }
     }
 
-    /**
-     * [ADMIN & KARYAWAN] Menambahkan jumlah stok fisik untuk varietas yang sudah terdaftar.
-     * Beda dengan storeNewVarietas/update/destroy, aksi ini SENGAJA tidak digating
-     * assertAdmin() — karyawan juga boleh input stok fisik yang baru datang,
-     * mereka cuma tidak boleh membuat/mengubah/menghapus data varietasnya sendiri.
-     */
     public function tambahStokFisik(Request $request)
     {
         $request->validate([
@@ -160,15 +130,13 @@ class ManajemenBibitController extends Controller
         }
     }
 
-    /**
-     * [ADMIN] Membuat jenis varietas baru dari nol.
-     * Stok fisik TIDAK diinput di sini — ditambahkan belakangan lewat
-     * menu Manajemen Stok (tambahStokFisik).
-     */
+    // tambah varietas
     public function storeNewVarietas(Request $request)
     {
+        // Pastikan hanya admin yang bisa mengakses
         $this->assertAdmin($request);
 
+        // Validasi input
         $request->validate([
             'nama_varietas' => 'required|string|max:255',
             'umur_bulan'    => 'required|integer|min:0',
@@ -180,7 +148,6 @@ class ManajemenBibitController extends Controller
         try {
             $pathFoto = null;
             if ($request->hasFile('foto')) {
-                // Disimpan di storage/app/public/varietas, diakses lewat symlink public/storage
                 $pathFoto = $request->file('foto')->store('varietas', 'public');
             }
 
@@ -192,12 +159,14 @@ class ManajemenBibitController extends Controller
                 'foto'          => $pathFoto,
             ]);
 
+            // kalau berhasil, langsung buat stok awalnya juga (0)
             return response()->json([
                 'success' => true,
                 'message' => 'Varietas baru berhasil didaftarkan! Tambahkan stok fisiknya lewat menu Manajemen Stok.',
                 'data'    => $varietas->load('stok')
             ], 201);
 
+            //  kalau ada eror tak terduga (misal database down), tangkap exception dan rollback
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -207,21 +176,19 @@ class ManajemenBibitController extends Controller
         }
     }
 
-    /**
-     * [ADMIN] Memperbarui karakteristik data varietas.
-     * Dipanggil lewat POST + _method=PUT (form-data), bukan PUT murni —
-     * supaya file foto baru bisa ikut terkirim.
-     */
     public function update(Request $request, $id)
     {
+        // Pastikan hanya admin yang bisa mengakses
         $this->assertAdmin($request);
 
+        //cari data berdasarkan id
         $varietas = VarietasBibit::find($id);
 
         if (!$varietas) {
             return response()->json(['success' => false, 'message' => 'Data tidak ditemukan'], 404);
         }
 
+        // Validasi input
         $request->validate([
             'nama_varietas' => 'required|string|max:255',
             'umur_bulan'    => 'required|integer|min:0',
@@ -237,8 +204,6 @@ class ManajemenBibitController extends Controller
             'harga'         => $request->harga,
         ];
 
-        // Foto baru diupload -> hapus foto lama (kalau ada), simpan yang baru.
-        // Kalau tidak ada file baru dikirim, foto lama TETAP dipertahankan.
         if ($request->hasFile('foto')) {
             if ($varietas->foto) {
                 Storage::disk('public')->delete($varietas->foto);
@@ -246,8 +211,10 @@ class ManajemenBibitController extends Controller
             $dataUpdate['foto'] = $request->file('foto')->store('varietas', 'public');
         }
 
+        //ngesave
         $varietas->update($dataUpdate);
 
+        //sukses
         return response()->json([
             'success' => true,
             'message' => 'Karakteristik varietas berhasil diperbarui',
@@ -255,9 +222,6 @@ class ManajemenBibitController extends Controller
         ], 200);
     }
 
-    /**
-     * [ADMIN] Menghapus varietas bibit beserta relasi stoknya.
-     */
     public function destroy(Request $request, $id)
     {
         $this->assertAdmin($request);
@@ -268,7 +232,6 @@ class ManajemenBibitController extends Controller
             return response()->json(['success' => false, 'message' => 'Data tidak ditemukan'], 404);
         }
 
-        // Hapus file foto fisiknya juga, biar tidak jadi file sampah di storage.
         if ($varietas->foto) {
             Storage::disk('public')->delete($varietas->foto);
         }

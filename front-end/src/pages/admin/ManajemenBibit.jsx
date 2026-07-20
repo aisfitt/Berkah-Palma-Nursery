@@ -9,20 +9,24 @@ import api from "../../api/axios";
 export default function ManajemenBibit() {
   const navigate = useNavigate();
 
-  // 🟢 STATE UNTUK INTEGRASI API LARAVEL
   const [daftarBibit, setDaftarBibit] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pencarian, setPencarian] = useState("");
 
-  // 🟢 FUNGSI MENGAMBIL DATA DARI BACKEND
+  // Jalankan penarikan data saat halaman dibuka
+  useEffect(() => {
+    ambilDataBibit();
+  }, []);
+
   const ambilDataBibit = async () => {
     try {
       setLoading(true);
+      // Panggil API untuk mengambil data bibit dari backend Laravel
       const { data: hasil } = await api.get("/bibit");
 
       if (hasil.success) {
-        setDaftarBibit(hasil.data); // Menyimpan array varietas + stok
+        setDaftarBibit(hasil.data); // kalau berhasil
       } else {
         setError("Gagal memuat data dari database internal.");
       }
@@ -36,12 +40,6 @@ export default function ManajemenBibit() {
     }
   };
 
-  // Jalankan penarikan data saat halaman dibuka
-  useEffect(() => {
-    ambilDataBibit();
-  }, []);
-
-  // 🟢 FUNGSI CRUD: HAPUS VARIETAS DARI SISTEM
   const handleHapus = async (id, nama) => {
     if (
       window.confirm(
@@ -63,7 +61,6 @@ export default function ManajemenBibit() {
     }
   };
 
-  // 🟢 HELPER: BIAR INISIAL KARTU GENERATE OTOMATIS DARI NAMA VARIETAS
   const dapatkanInisial = (nama) => {
     if (!nama) return "B";
     const kata = nama.split(" ");
@@ -73,7 +70,6 @@ export default function ManajemenBibit() {
     return nama.substring(0, 2).toUpperCase();
   };
 
-  // 🟢 FILTER: PENCARIAN REAL-TIME BERDASARKAN NAMA VARIETAS
   const dataTerfilter = daftarBibit.filter((bibit) =>
     bibit.nama_varietas.toLowerCase().includes(pencarian.toLowerCase()),
   );
@@ -107,7 +103,7 @@ export default function ManajemenBibit() {
       <div className="relative font-sans selection:bg-[#5B7F52] selection:text-white pb-10">
         {/* HEADER HALAMAN */}
         <div className="bg-[#294D29] rounded-bl-[2.5rem] px-6 pt-5 pb-5 text-white shadow-xl">
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-3xl mx-auto ">
             <div className="flex justify-between items-end">
               <div>
                 <h1 className="text-3xl font-bold tracking-wide">Manajemen</h1>
@@ -117,7 +113,7 @@ export default function ManajemenBibit() {
                 </p>
               </div>
 
-              {/* Tombol redirect ke form input bibit bawaan App.jsx kamu */}
+              {/* Tombol redirect ke form input bibit */}
               <button
                 onClick={() => navigate("/admin/bibit/form")}
                 className="bg-[#8ec28b] hover:bg-[#7ab077] active:scale-95 text-[#1e3223] font-bold text-sm py-2.5 px-5 rounded-xl transition-all shadow-lg flex items-center gap-2 cursor-pointer"

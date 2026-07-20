@@ -20,7 +20,7 @@ class VarietasBibit extends Model
         'foto'
     ];
 
-    // Relasi ke Stok Bibit (Satu varietas punya satu baris catatan stok)
+    // Relasi ke Stok Bibit
     public function stok()
     {
         return $this->hasOne(StokBibit::class, 'id_varietas', 'id_varietas');

@@ -8,8 +8,6 @@ use App\Models\VarietasBibit;
 
 class VarietasBibitController extends Controller
 {
-    // Batas stok dianggap kritis — dipakai buat nge-tag badge "Stok Terbatas".
-    // Sinkron dengan ambang yang sama dipakai di DashboardController.
     private const AMBANG_STOK_KRITIS = 500;
 
     public function index()
@@ -19,12 +17,12 @@ class VarietasBibitController extends Controller
 
     public function catalog()
     {
+        // Ambil semua varietas bibit beserta stoknya
         $varietas = VarietasBibit::with('stok')->get();
 
         $hasil = $varietas->map(function ($v) {
             $jumlahStok = $v->stok->jumlah_stok ?? 0;
 
-            // Badge mengikuti kondisi stok: habis > kritis > aman (nggak ada badge)
             $badge = null;
             if ($jumlahStok <= 0) {
                 $badge = 'Habis';
@@ -32,6 +30,7 @@ class VarietasBibitController extends Controller
                 $badge = 'Stok Terbatas';
             }
 
+            // Format data untuk dikirim ke frontend
             return [
                 'id' => $v->id_varietas,
                 'nama' => $v->nama_varietas,
@@ -40,8 +39,6 @@ class VarietasBibitController extends Controller
                 'stok' => $jumlahStok,
                 'badge' => $badge,
                 'harga' => $v->harga,
-                // Kalau varietas belum ada fotonya, array dikosongkan (frontend
-                // sudah handle ini: card tanpa <img> kalau gambar[0] kosong).
                 'gambar' => $v->foto ? [asset('storage/' . $v->foto)] : [],
             ];
         });

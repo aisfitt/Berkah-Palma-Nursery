@@ -9,8 +9,7 @@ use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
-    // Aturan bisnis: batas stok dianggap kritis.
-    // Ditaruh di sini (backend), bukan di React, biar jadi satu-satunya sumber kebenaran.
+
     private const AMBANG_STOK_KRITIS = 500;
 
     private const NAMA_BULAN = [
@@ -18,23 +17,7 @@ class DashboardController extends Controller
         7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
     ];
 
-    /**
-     * GET /api/dashboard
-     *
-     * Satu endpoint untuk dua role:
-     * - admin    : semua data (termasuk staf_aktif & log manajemen staf/varietas)
-     * - karyawan : hanya data operasional (stok, jual, afkir, tren, rincian varietas)
-     *
-     * Query params (semua opsional):
-     * - semua=1        -> abaikan filter bulan/tahun, hitung sepanjang waktu
-     * - bulan=1..12    -> default bulan berjalan
-     * - tahun=YYYY     -> default tahun berjalan
-     * - id_varietas    -> filter rincian & grafik ke satu varietas saja
-     *
-     * NOTE: pengecekan role di bawah mengasumsikan kolom `role` ada di tabel
-     * staf/user yang login (via $request->user()->role). Sesuaikan bagian
-     * $isAdmin ini kalau skema auth project Anda berbeda.
-     */
+
     public function index(Request $request)
     {
         try {
@@ -48,7 +31,6 @@ class DashboardController extends Controller
             $tahun = (int) $request->input('tahun', Carbon::now()->year);
             $idVarietasFilter = $request->input('id_varietas');
 
-            // ---------- Total stok saat ini (selalu snapshot terkini, tidak terpengaruh filter periode) ----------
             $queryStok = DB::table('tb_stok_bibit');
             if ($idVarietasFilter) {
                 $queryStok->where('id_varietas', $idVarietasFilter);
